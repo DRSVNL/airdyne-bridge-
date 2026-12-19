@@ -1,15 +1,10 @@
-name: Deploy Airdyne Bridge to Pages
+name: Deploy Airdyne Bridge to Pages (dormant)
 on:
-  push:
-    branches: [main]
   workflow_dispatch:
 permissions:
   contents: read
   pages: write
   id-token: write
-concurrency:
-  group: pages
-  cancel-in-progress: true
 jobs:
   deploy:
     runs-on: ubuntu-latest
@@ -19,9 +14,9 @@ jobs:
     steps:
       - name: Checkout
         uses: actions/checkout@v4
-      - name: Configure Pages (activeert Pages en zet de bron op de workflow)
+      - name: Setup Pages
         uses: actions/configure-pages@v5
-      - name: Upload site (index.html in de hoofdmap)
+      - name: Upload artifact
         uses: actions/upload-pages-artifact@v3
         with:
           path: .
