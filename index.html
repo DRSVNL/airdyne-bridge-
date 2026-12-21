@@ -103,7 +103,7 @@
     '0000180f-0000-1000-8000-00805f9b34fb',
     '0000180a-0000-1000-8000-00805f9b34fb',
     '6e400001-b5a3-f393-e0a9-e50e24dcca9e'];
-  var CSV_HEADER = ['t_s','speed_kmh','cadence_rpm','power_w','avg_power_w','hr_bpm','total_distance_m','integrated_distance_m','resistance','avg_speed_kmh','avg_cadence_rpm','flags','kcal','state','raw_hex'];
+  var CSV_HEADER = ['t_s','speed_kmh','cadence_rpm','power_w','avg_power_w','hr_bpm','total_distance_m','integrated_distance_m','resistance','avg_speed_kmh','avg_cadence_rpm','flags','kcal','state','console_s','raw_hex'];
 
   var device = null, session = null, rows = [], diagRows = [], diagStart = null, wakeLock = null;
   var connectMode = null, assaultFinished = false, assaultState = '', lastProgramme = '', unknownCount = {};
@@ -157,7 +157,7 @@
       rows.push([(now - session.start) / 1000, num(r && r.speed), num(r && r.cadence), num(r && r.power),
         num(r && r.avgPower), num(r && r.hr), num(r && r.totalDistance), session.distM.toFixed(1),
         num(r && r.resistance), num(r && r.avgSpeed), num(r && r.avgCadence), r ? r.flags : '',
-        num(r && r.totalEnergy), '', hex]);
+        num(r && r.totalEnergy), '', '', hex]);
     }
     if (r) {
       if (typeof r.power === 'number') { el('mPower').textContent = r.power; }
@@ -198,7 +198,7 @@
         if (dt > 0) { session.distM += (r.speed / 3.6) * dt; }
         session.lastTs = now;
         rows.push([(now - session.start) / 1000, r.speed.toFixed(2), r.cadence.toFixed(1), r.power, '', '',
-          r.dist, session.distM.toFixed(1), '', '', '', 'assault-' + r.mode, r.kcal, assaultState, hex]);
+          r.dist, session.distM.toFixed(1), '', '', '', 'assault-' + r.mode, r.kcal, assaultState, r.elapsed, hex]);
         el('mRows').textContent = rows.length;
       }
     } else if (cid === 'e01e') {
