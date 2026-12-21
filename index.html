@@ -42,7 +42,8 @@
     <p>Open deze pagina in Chrome op Android. Web Bluetooth werkt niet in Safari (iPhone), niet in de Vibe-app en meestal niet in andere browsers.</p></details>
   </div>
 
-  <button id="btnFtms">Koppel (FTMS)</button>
+  <button id="btnAssault">Koppel (Assault-console)</button>
+  <button id="btnFtms" class="sec">Koppel (FTMS-console)</button>
   <button id="btnDiag" class="sec">Diagnose-modus (alle apparaten)</button>
   <button id="btnReconnect" class="sec hidden">Opnieuw verbinden</button>
 
@@ -70,13 +71,14 @@
   <details>
     <summary>Hoe gebruik ik dit? (lees dit eenmalig)</summary>
     <p>1. Open deze pagina in Chrome op Android (niet in de Vibe-app: die kan geen Bluetooth benutten). Zet Bluetooth aan.</p>
-    <p>2. Trap even op de Airdyne zodat die ontwaakt en zichtbaar wordt, en tik daarna op Koppel (FTMS). Kies de Airdyne in de keuzelijst.</p>
-    <p>3. Tik op Start sessie vlak voor uw warming-up, doe de training, en tik na de cooling-down op Stop sessie.</p>
-    <p>4. Tik op Deel CSV en kies Vibe om het bestand direct in de chat te delen, of Download CSV en deel het later vanuit uw downloads.</p>
-    <p>5. Ziet u de Airdyne niet bij het koppelen, of komen er geen metingen binnen? Tik dan op Diagnose-modus, kies de Airdyne en tik bij elke karakteristiek met notificaties op Abonneren. Deel daarna de hex-log via Download CSV: daarmee wordt de app zo nodig uitgebreid voor uw specifieke console.</p>
-    <p>6. Vallen de getallen niet samen met het console (bijvoorbeeld cadens gehalveerd of verdubbeld)? Meld het bij het delen van de CSV. De ruwe hex wordt mee gelogd, dus de schaal is achteraf te corrigeren zonder nieuwe sessie.</p>
-    <p>7. Het scherm blijft actief tijdens een sessie. Sluit Chrome niet af en zet de telefoon niet op zwartscherm met de app op de achtergrond.</p>
-    <p>8. Web Bluetooth kan alleen standaarddiensten tonen. Zendt de Airdyne een fabrikantprotocol uit, dan blijft de databrug op de Windows-pc (skill airdyne-bridge) de terugval.</p>
+    <p>2. Assault-console (Assault AirBike Classic/Elite/Pro): druk eerst op de Connect/Bluetooth-knop op het console zodat het gaat adverteren. Sluit de Assault Fitness-app en andere verbindingen: het console accepteert slechts één Bluetooth-verbinding tegelijk en adverteert niet terwijl het verbonden is. Tik dan op Koppel (Assault-console) en kies de bike in de keuzelijst.</p>
+    <p>3. FTMS-console (andere merken): trap even zodat de bike ontwaakt, tik op Koppel (FTMS-console) en kies de bike in de keuzelijst.</p>
+    <p>4. Tik op Start sessie vlak voor uw warming-up, doe de training, en tik na de cooling-down op Stop sessie.</p>
+    <p>5. Tik op Deel CSV en kies Vibe om het bestand direct in de chat te delen, of Download CSV en deel het later vanuit uw downloads.</p>
+    <p>6. Ziet u de bike niet bij het koppelen, of komen er geen metingen binnen? Controleer of het console adverteert (nogmaals op de Connect-knop drukken) en of geen andere app verbonden is. Lukt het nog niet, tik dan op Diagnose-modus, kies de bike en tik bij elke karakteristiek met notificaties op Abonneren. Deel daarna de hex-log via Download CSV.</p>
+    <p>7. Vallen de getallen niet samen met het console (bijvoorbeeld cadens gehalveerd of verdubbeld)? Meld het bij het delen van de CSV. De ruwe hex wordt mee gelogd, dus de schaal is achteraf te corrigeren zonder nieuwe sessie.</p>
+    <p>8. Het scherm blijft actief tijdens een sessie. Sluit Chrome niet af en zet de telefoon niet op zwartscherm met de app op de achtergrond.</p>
+    <p>9. Na het einde van een rit herhaalt het Assault-console zijn laatste pakket elke seconde; de app stopt dan vanzelf met registreren totdat het console opnieuw start. Vermogen en snelheid zijn trapwaarden afgeleid van de cadans, zoals het console zelf ook toont.</p>
   </details>
   <div class="foot">Alle data blijft in het geheugen van deze telefoon tot u zelf exporteert. Geen accounts, geen tracking, geen cloud.</div>
 </div>
@@ -85,7 +87,15 @@
 (function () {
   var FTMS_SVC = '00001826-0000-1000-8000-00805f9b34fb';
   var IB_DATA  = '00002ad2-0000-1000-8000-00805f9b34fb';
-  var OPTIONAL = [FTMS_SVC,
+  var A_BASE = '-0a7d-4ab3-97fa-f1500f9feb8b';
+  function auu(p) { return 'a026' + p + A_BASE; }
+  var A_EE01 = auu('ee01'), A_EE03 = auu('ee03'), A_EE07 = auu('ee07');
+  var A_SUBS = [
+    [A_EE01, 'e002'], [A_EE01, 'e004'], [A_EE03, 'e00a'],
+    [A_EE07, 'e01f'], [A_EE07, 'e01e'], [A_EE07, 'e020'],
+    [A_EE07, 'e01b'], [A_EE07, 'e01d'], [A_EE07, 'e024'], [A_EE07, 'e028']
+  ];
+  var OPTIONAL = [FTMS_SVC, A_EE01, A_EE03, A_EE07,
     '0000180d-0000-1000-8000-00805f9b34fb',
     '00001818-0000-1000-8000-00805f9b34fb',
     '00001816-0000-1000-8000-00805f9b34fb',
@@ -93,12 +103,13 @@
     '0000180f-0000-1000-8000-00805f9b34fb',
     '0000180a-0000-1000-8000-00805f9b34fb',
     '6e400001-b5a3-f393-e0a9-e50e24dcca9e'];
-  var CSV_HEADER = ['t_s','speed_kmh','cadence_rpm','power_w','avg_power_w','hr_bpm','total_distance_m','integrated_distance_m','resistance','avg_speed_kmh','avg_cadence_rpm','flags','raw_hex'];
+  var CSV_HEADER = ['t_s','speed_kmh','cadence_rpm','power_w','avg_power_w','hr_bpm','total_distance_m','integrated_distance_m','resistance','avg_speed_kmh','avg_cadence_rpm','flags','kcal','state','raw_hex'];
 
   var device = null, session = null, rows = [], diagRows = [], diagStart = null, wakeLock = null;
+  var connectMode = null, assaultFinished = false, assaultState = '', lastProgramme = '', unknownCount = {};
   var el = function (id) { return document.getElementById(id); };
 
-  if (!navigator.bluetooth) { el('browserwarn').classList.remove('hidden'); el('btnFtms').disabled = true; el('btnDiag').disabled = true; }
+  if (!navigator.bluetooth) { el('browserwarn').classList.remove('hidden'); el('btnAssault').disabled = true; el('btnFtms').disabled = true; el('btnDiag').disabled = true; }
 
   function setStatus(t) { el('status').textContent = t; }
   function logLine(t) {
@@ -108,6 +119,8 @@
   }
   function toHex(b) { var s = ''; for (var i = 0; i < b.length; i++) { s += (b[i] < 16 ? '0' : '') + b[i].toString(16); } return s; }
   function num(v) { return (v === undefined || v === null) ? '' : String(v); }
+  function u24(b, o) { return b[o] | (b[o + 1] << 8) | (b[o + 2] << 16); }
+  function stateName(v) { return v === 0x01 ? 'gereed' : v === 0x0a ? 'rijden' : v === 0x80 ? 'klaar' : ('0x' + v.toString(16)); }
 
   function parseIbd(dv) {
     var o = 2, f = dv.getUint16(0, true), r = { flags: f };
@@ -143,7 +156,8 @@
       session.lastTs = now;
       rows.push([(now - session.start) / 1000, num(r && r.speed), num(r && r.cadence), num(r && r.power),
         num(r && r.avgPower), num(r && r.hr), num(r && r.totalDistance), session.distM.toFixed(1),
-        num(r && r.resistance), num(r && r.avgSpeed), num(r && r.avgCadence), r ? r.flags : '', hex]);
+        num(r && r.resistance), num(r && r.avgSpeed), num(r && r.avgCadence), r ? r.flags : '',
+        num(r && r.totalEnergy), '', hex]);
     }
     if (r) {
       if (typeof r.power === 'number') { el('mPower').textContent = r.power; }
@@ -154,8 +168,76 @@
     }
   }
 
+  function handleAssault(ev) {
+    var dv = ev.target.value;
+    var b = new Uint8Array(dv.buffer, dv.byteOffset, dv.byteLength);
+    var hex = toHex(b);
+    var cid = ev.target.uuid.substring(4, 8);
+    if (cid === 'e01d') {
+      var r = null;
+      if (b.length >= 16 && b[0] === 0x73) {
+        r = { mode: 'manual', elapsed: dv.getUint16(3, true), remaining: null,
+          speed: dv.getUint16(5, true) / 100, cadence: dv.getUint16(7, true) / 10,
+          dist: u24(b, 9), kcal: dv.getUint16(12, true), power: dv.getUint16(14, true) };
+      } else if (b.length >= 18 && (b[0] & 0x80)) {
+        r = { mode: 'prog', elapsed: dv.getUint16(3, true), remaining: dv.getUint16(5, true),
+          speed: dv.getUint16(7, true) / 100, cadence: dv.getUint16(9, true) / 10,
+          dist: u24(b, 11), kcal: dv.getUint16(14, true), power: dv.getUint16(16, true) };
+      } else {
+        logLine('Onbekend E01D-pakket (' + b.length + ' bytes): ' + hex);
+        return;
+      }
+      el('mPower').textContent = r.power;
+      el('mCad').textContent = Math.round(r.cadence);
+      el('mSpeed').textContent = r.speed.toFixed(1);
+      el('mDist').textContent = (r.dist / 1000).toFixed(2);
+      if (session && !assaultFinished) {
+        var now = Date.now();
+        var dt = session.lastTs ? (now - session.lastTs) / 1000 : 0;
+        if (r.power > 0 && dt > 0) { session.workJ += r.power * dt; }
+        if (dt > 0) { session.distM += (r.speed / 3.6) * dt; }
+        session.lastTs = now;
+        rows.push([(now - session.start) / 1000, r.speed.toFixed(2), r.cadence.toFixed(1), r.power, '', '',
+          r.dist, session.distM.toFixed(1), '', '', '', 'assault-' + r.mode, r.kcal, assaultState, hex]);
+        el('mRows').textContent = rows.length;
+      }
+    } else if (cid === 'e01e') {
+      var v = b[0];
+      var nm = stateName(v);
+      if (nm !== assaultState) {
+        assaultState = nm;
+        logLine('Consolestatus: ' + nm);
+        if (connectMode === 'assault') { setStatus('Verbonden (Assault) - status: ' + nm + (lastProgramme ? ' - ' + lastProgramme : '')); }
+        if (v === 0x80) {
+          assaultFinished = true;
+          logLine('Console meldt het einde van de rit. Stop de sessie en exporteer de CSV.');
+        } else {
+          assaultFinished = false;
+        }
+      }
+    } else if (cid === 'e01b') {
+      var s = '';
+      for (var i = 0; i < b.length; i++) { s += String.fromCharCode(b[i]); }
+      s = s.replace(/[^ -~]/g, '').trim();
+      if (s && s !== lastProgramme) { lastProgramme = s; logLine('Programma: ' + s); }
+    } else {
+      unknownCount[cid] = (unknownCount[cid] || 0) + 1;
+      if (unknownCount[cid] <= 3) { logLine('Melding ' + cid + ': ' + hex); }
+    }
+  }
+
   async function keepAwake() {
     try { if (navigator.wakeLock) { wakeLock = await navigator.wakeLock.request('screen'); } } catch (e) { }
+  }
+
+  function bindDisconnect() {
+    if (!device || device._discBound) { return; }
+    device._discBound = true;
+    device.addEventListener('gattserverdisconnected', function () {
+      setStatus('Verbinding verbroken');
+      logLine('Verbinding verbroken' + (session ? '. LET OP: de sessie loopt nog, maar er komen geen metingen binnen. Stop de sessie en exporteer.' : ''));
+      el('btnReconnect').classList.remove('hidden');
+    });
   }
 
   async function runFtms() {
@@ -169,33 +251,74 @@
       el('metrics').classList.remove('hidden');
       setStatus('Verbonden met ' + (device.name || 'apparaat') + ' (FTMS)');
       logLine('FTMS Indoor Bike Data actief. Start de sessie vlak voor de warming-up.');
-      device.addEventListener('gattserverdisconnected', function () {
-        setStatus('Verbinding verbroken');
-        logLine('Verbinding verbroken' + (session ? '. LET OP: de sessie loopt nog, maar er komen geen metingen binnen. Stop de sessie en exporteer.' : ''));
-        el('btnReconnect').classList.remove('hidden');
-      });
     } catch (e) {
       logLine('Fout: ' + e.message);
       if (String(e.message).indexOf('Service') >= 0 || String(e.message).indexOf('not found') >= 0) {
-        logLine('Geen Indoor Bike Data gevonden. Probeer de diagnose-modus en deel de hex-log.');
+        logLine('Geen Indoor Bike Data gevonden. Gebruik de Assault-knop of de diagnose-modus.');
       }
       setStatus('Verbinding mislukt');
     }
   }
 
+  async function runAssault() {
+    try {
+      setStatus('Verbinden...');
+      var g = await device.gatt.connect();
+      var found = 0;
+      for (var i = 0; i < A_SUBS.length; i++) {
+        try {
+          var svc = await g.getPrimaryService(A_SUBS[i][0]);
+          var ch = await svc.getCharacteristic(auu(A_SUBS[i][1]));
+          await ch.startNotifications();
+          ch.addEventListener('characteristicvaluechanged', handleAssault);
+          found++;
+          logLine('Geabonneerd op ' + A_SUBS[i][1] + '.');
+        } catch (e2) {
+          logLine('Karakteristiek ' + A_SUBS[i][1] + ' niet beschikbaar.');
+        }
+      }
+      if (found === 0) {
+        logLine('Geen Assault-karakteristieken gevonden op dit apparaat. Is dit geen Assault-console, gebruik dan Koppel (FTMS) of de diagnose-modus.');
+        setStatus('Verbinding mislukt');
+        return;
+      }
+      el('metrics').classList.remove('hidden');
+      setStatus('Verbonden met ' + (device.name || 'apparaat') + ' (Assault)');
+      logLine('Assault-protocol actief (' + found + ' abonnementen). Start de sessie vlak voor de warming-up.');
+    } catch (e) {
+      logLine('Fout: ' + e.message);
+      setStatus('Verbinding mislukt');
+    }
+  }
+
+  el('btnAssault').addEventListener('click', async function () {
+    try {
+      device = await navigator.bluetooth.requestDevice({ filters: [{ namePrefix: 'Assault' }, { services: [A_EE07] }], optionalServices: OPTIONAL });
+    } catch (e) { logLine('Geen apparaat gekozen. Druk eerst op de Connect/Bluetooth-knop op het console zodat het gaat adverteren, en sluit andere verbindingen.'); return; }
+    connectMode = 'assault';
+    bindDisconnect();
+    await runAssault();
+  });
+
   el('btnFtms').addEventListener('click', async function () {
     try {
       device = await navigator.bluetooth.requestDevice({ filters: [{ services: [FTMS_SVC] }], optionalServices: OPTIONAL });
-    } catch (e) { logLine('Geen apparaat gekozen. Ziet u de Airdyne niet? Gebruik de diagnose-modus.'); return; }
+    } catch (e) { logLine('Geen apparaat gekozen. Ziet u de bike niet? Gebruik de Assault-knop of de diagnose-modus.'); return; }
+    connectMode = 'ftms';
+    bindDisconnect();
     await runFtms();
   });
 
-  el('btnReconnect').addEventListener('click', function () { el('btnReconnect').classList.add('hidden'); runFtms(); });
+  el('btnReconnect').addEventListener('click', function () {
+    el('btnReconnect').classList.add('hidden');
+    if (connectMode === 'assault') { runAssault(); } else { runFtms(); }
+  });
 
   el('btnDiag').addEventListener('click', async function () {
     try {
       device = await navigator.bluetooth.requestDevice({ acceptAllDevices: true, optionalServices: OPTIONAL });
     } catch (e) { logLine('Geen apparaat gekozen.'); return; }
+    connectMode = 'diag';
     try {
       var g = await device.gatt.connect();
       setStatus('Diagnose: verbonden met ' + (device.name || 'apparaat'));
@@ -246,7 +369,7 @@
       setStatus('Diagnose gereed. Abonneer op de notify-karakteristieken.');
     } catch (e) {
       logLine('Diagnosefout: ' + e.message);
-      logLine('Web Bluetooth kan alleen standaarddiensten tonen; een fabrikantprotocol is niet zichtbaar. Gebruik dan de Windows-terugvalroute.');
+      logLine('Web Bluetooth toont alleen diensten die bij het koppelen zijn opgevraagd. Zijn de A026-diensten er niet bij, gebruik dan de Windows-terugvalroute (skill airdyne-bridge).');
     }
   });
 
